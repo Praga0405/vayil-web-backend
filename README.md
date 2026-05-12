@@ -20,14 +20,15 @@ This is a clean backend package for Vayil customer, vendor, and ops web/mobile f
 - Seed script with one super admin account
 - Legacy aliases for existing mobile route patterns where practical
 
-## Quick start
+## Quick start (local)
 
 ```bash
 cp .env.example .env
 npm install
-npm run migrate
-npm run seed
-npm run dev
+npm run migrate              # creates schema + adds seed_source columns
+npm run seed                 # super-admin staff + 6 base categories
+npm run seed:marketplace     # 40 vendors, 8 customers, demo enquiries/order
+npm run dev                  # http://localhost:9090
 ```
 
 Default seeded staff account:
@@ -36,7 +37,49 @@ Default seeded staff account:
 admin@vayil.in / ChangeMe@123
 ```
 
-Change this immediately after first login. Software security, tragically, does not improve through optimism.
+Change this immediately after first login.
+
+## Seed marketplace data (vendors / customers / activity)
+
+`scripts/seed-marketplace.ts` populates the database with the 40 demo vendors,
+8 demo customers, and sample enquiries/quotations/orders used by the web app
+during staging and demos. Every row is tagged `seed_source = 'vayil-demo-v1'`
+so it can be cleanly removed.
+
+```bash
+npm run seed:marketplace            # full seed (vendors + sample activity)
+npm run seed:marketplace:vendors    # vendors + categories + customers only
+npm run unseed:marketplace          # delete every row tagged vayil-demo-v1
+```
+
+For production launch, use `seed:marketplace:vendors` so the catalogue is
+populated but no fake enquiries / orders show up in dashboards. Run the
+`:purge` variant any time to wipe demo data without touching real users.
+
+## Deploy to Render (recommended)
+
+The repo ships with `Dockerfile` and `render.yaml` for one-click deploy.
+
+1. Push this repo to GitHub.
+2. In Render → **New +** → **Blueprint**, point at the repo. Render detects
+   `render.yaml` and creates the web service.
+3. Provision a **MySQL** add-on (or any external MySQL — PlanetScale, RDS).
+   Copy host/port/user/password into the service's env vars.
+4. Set remaining env vars per `.env.example` (`JWT_SECRET` is auto-generated,
+   `RAZORPAY_*` and `TWO_FACTOR_API_KEY` you supply).
+5. After first deploy, open a Render shell and run:
+
+   ```bash
+   npm run migrate
+   npm run seed
+   npm run seed:marketplace          # or :vendors for prod
+   ```
+
+6. Point the web app's `NEXT_PUBLIC_API_URL` (on Vercel) at the Render URL.
+7. Confirm `GET https://<your-render-url>/health` returns `{status:"ok"}`.
+
+`CORS_ORIGIN` must list the web app's origins (Vercel preview + production)
+or requests are blocked.
 
 ## Main API groups
 

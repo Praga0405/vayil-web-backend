@@ -10,6 +10,9 @@
     "start": "node dist/index.js",
     "migrate": "tsx scripts/migrate.ts",
     "seed": "tsx scripts/seed.ts",
+    "seed:marketplace": "tsx scripts/seed-marketplace.ts",
+    "seed:marketplace:vendors": "tsx scripts/seed-marketplace.ts --vendors-only",
+    "unseed:marketplace": "tsx scripts/seed-marketplace.ts --purge",
     "smoke": "tsx scripts/smoke.ts"
   },
   "dependencies": {
